@@ -1,8 +1,24 @@
 from flask import Flask, request, jsonify
+import hmac
 import subprocess
 import os
 
 app = Flask(__name__)
+
+# /restore drops and re-creates the database, so the write endpoints stay disabled
+# until a token is set. /health is always open.
+API_TOKEN = os.environ.get('API_TOKEN', '')
+
+@app.before_request
+def require_token():
+    if request.endpoint == 'health':
+        return None
+    if not API_TOKEN:
+        return jsonify({"status": "error", "message": "API disabled: set API_TOKEN to enable it"}), 403
+    sent = request.headers.get('Authorization', '')
+    if not hmac.compare_digest(sent.encode(), f'Bearer {API_TOKEN}'.encode()):
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    return None
 
 @app.route('/backup', methods=['POST'])
 def backup():

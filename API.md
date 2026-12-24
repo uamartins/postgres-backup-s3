@@ -6,6 +6,18 @@ This project now includes a REST API to trigger backup and restore operations on
 
 The API listens on port `80` by default. It allows you to trigger backups and restores programmatically without waiting for the schedule.
 
+## Authentication
+
+`/backup` and `/restore` are **disabled by default** and answer `403`. Set the `API_TOKEN` environment variable to enable them, and send it on every call:
+
+```
+Authorization: Bearer <API_TOKEN>
+```
+
+A missing or wrong token gets `401`. `/health` needs no token. Scheduled backups and `docker exec <container name> sh backup.sh` do not use the API and need no token.
+
+Use a long random value, for example `openssl rand -hex 32`. The API speaks plain HTTP: keep it on a private network.
+
 ## Endpoints
 
 ### 1. Trigger Backup
@@ -36,7 +48,7 @@ Triggers the `backup.sh` script immediately.
 
 **Example:**
 ```bash
-curl -X POST http://localhost:80/backup
+curl -X POST -H "Authorization: Bearer $API_TOKEN" http://localhost:80/backup
 ```
 
 ### 2. Trigger Restore
@@ -64,12 +76,13 @@ Triggers the `restore.sh` script.
 
 **Example (Latest):**
 ```bash
-curl -X POST http://localhost:80/restore
+curl -X POST -H "Authorization: Bearer $API_TOKEN" http://localhost:80/restore
 ```
 
 **Example (Specific Timestamp):**
 ```bash
-curl -X POST -H "Content-Type: application/json" \
+curl -X POST -H "Authorization: Bearer $API_TOKEN" \
+     -H "Content-Type: application/json" \
      -d '{"timestamp": "2023-10-27T10:00:00"}' \
      http://localhost:80/restore
 ```
@@ -85,3 +98,4 @@ Simple health check endpoint.
 
 The API server runs automatically when the container starts.
 - **Port**: 80 (configurable via `API_PORT` env var, default 80)
+- **Token**: `API_TOKEN` env var; empty keeps `/backup` and `/restore` disabled

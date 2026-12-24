@@ -40,6 +40,7 @@ ENV SCHEDULE ''
 ENV PASSPHRASE ''
 ENV BACKUP_KEEP_DAYS ''
 ENV API_PORT 80
+ENV API_TOKEN ''
 
 ADD src/run.sh run.sh
 ADD src/env.sh env.sh
